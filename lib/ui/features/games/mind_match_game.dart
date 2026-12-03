@@ -191,11 +191,11 @@ class _MindMatchGameScreenState extends State<MindMatchGameScreen> {
     _finished = true;
     _clockTimer?.cancel();
 
-    final score = math.max(40, 220 - (_moves * 5) - _elapsedSeconds);
-    final coins = (40 +
-            math.max(0, (24 - _moves) * 4) +
-            math.max(0, 45 - _elapsedSeconds))
-        .clamp(40, 120);
+    final score = math.max<int>(40, 220 - (_moves * 5) - _elapsedSeconds);
+    final rawCoins = 40 +
+        math.max<int>(0, (24 - _moves) * 4) +
+        math.max<int>(0, 45 - _elapsedSeconds);
+    final coins = rawCoins.clamp(40, 120).toInt();
 
     final outcome = await widget.repository.recordGameOutcome(
       gameId: GameId.mindMatch,

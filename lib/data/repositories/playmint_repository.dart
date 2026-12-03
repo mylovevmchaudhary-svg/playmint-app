@@ -584,7 +584,7 @@ class PlayMintRepository extends ChangeNotifier {
     final trimmedAccount = account.trim();
     if (coinsAmount < AppConstants.minWithdrawalCoins) {
       const minInr = AppConstants.minWithdrawalCoins ~/ AppConstants.coinsPerInr;
-      return ActionResult<WalletTransaction>.failure(
+      return const ActionResult<WalletTransaction>.failure(
         'Minimum withdrawal is ${AppConstants.minWithdrawalCoins} Coins (₹$minInr).',
       );
     }
