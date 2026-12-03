@@ -1,0 +1,92 @@
+name: Build PlayMint APK (GitHub Release)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build_and_release:
+    name: Analyze, Test & Publish PlayMint Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+
+      - name: Set up Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run static analysis
+        run: flutter analyze --no-fatal-infos --fatal-warnings
+
+      - name: Run unit & widget tests
+        run: flutter test
+
+      - name: Generate clean Android scaffolding
+        run: |
+          mkdir -p /tmp/pm_manifest /tmp/pm_kotlin /tmp/pm_res
+          cp android/app/src/main/AndroidManifest.xml /tmp/pm_manifest/AndroidManifest.xml || true
+          cp -r android/app/src/main/kotlin/* /tmp/pm_kotlin/ || true
+          cp -r android/app/src/main/res/* /tmp/pm_res/ || true
+          rm -rf android
+          flutter create --platforms=android --org com.playmint.app --project-name playmint_app .
+          rm -f test/widget_test.dart
+          cp /tmp/pm_manifest/AndroidManifest.xml android/app/src/main/AndroidManifest.xml || true
+          cp -r /tmp/pm_kotlin/* android/app/src/main/kotlin/ || true
+          cp -r /tmp/pm_res/* android/app/src/main/res/ || true
+          python3 -c '
+          import os, re
+          for gradle_path in ["android/app/build.gradle", "android/app/build.gradle.kts"]:
+              if os.path.exists(gradle_path):
+                  with open(gradle_path, "r") as f:
+                      g = f.read()
+                  g = re.sub(r"minSdk\s*=\s*flutter\.minSdkVersion", "minSdk = 24", g)
+                  g = re.sub(r"minSdk\s*=\s*\d+", "minSdk = 24", g)
+                  g = re.sub(r"minSdkVersion\s+flutter\.minSdkVersion", "minSdkVersion 24", g)
+                  with open(gradle_path, "w") as f:
+                      f.write(g)
+
+          mirror_kts = "maven { url = uri(\"https://maven-central.storage-download.googleapis.com/maven2/\") }"
+          for gradle_kts in ["android/settings.gradle.kts", "android/build.gradle.kts"]:
+              if os.path.exists(gradle_kts):
+                  with open(gradle_kts, "r") as f:
+                      g = f.read()
+                  if "maven-central.storage-download.googleapis.com" not in g:
+                      g = g.replace("mavenCentral()", mirror_kts + "\n        mavenCentral()")
+                  with open(gradle_kts, "w") as f:
+                      f.write(g)
+          '
+
+      - name: Build Universal Release APK
+        run: |
+          flutter build apk --release --no-tree-shake-icons || (sleep 5 && flutter build apk --release --no-tree-shake-icons)
+          cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/PlayMint_App.apk
+
+      - name: Publish Direct GitHub Release
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/heads/main') || startsWith(github.ref, 'refs/heads/master')
+        with:
+          tag_name: v1.0.0-latest
+          name: "PlayMint — Play Games & Earn Rewards APK"
+          body: |
+            ## PlayMint Mobile Application
+            - **5 Navigation Tabs**: Home, Task, Refer, Wallet, Profile
+            - **7 Playable Mini-Games**: Spin & Win, Scratch Gold, Sky Catcher, Tap Blitz, Gem Mines, Mind Match, Math Blitz
+          files: |
+            build/app/outputs/flutter-apk/PlayMint_App.apk
