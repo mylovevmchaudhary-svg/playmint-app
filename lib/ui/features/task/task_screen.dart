@@ -443,7 +443,6 @@ class _TaskCard extends StatelessWidget {
                         value: task.progressRatio,
                         minHeight: 7,
                         semanticsLabel: '${task.title} progress',
-                        semanticsValue: '${task.progress} of ${task.target}',
                         backgroundColor: pm.elevated,
                         valueColor: AlwaysStoppedAnimation<Color>(accent),
                       ),

@@ -111,9 +111,6 @@ class ProfileScreen extends StatelessWidget {
                               value: viewModel.rankProgress,
                               minHeight: 8,
                               semanticsLabel: 'Rank progress',
-                              semanticsValue: nextRank == null
-                                  ? 'Max rank achieved'
-                                  : '${Formatters.coins(snapshot.lifetimeEarnedCoins)} of ${Formatters.coins(nextRank.minCoins)} coins to ${nextRank.label}',
                               backgroundColor: pm.elevated,
                               valueColor: AlwaysStoppedAnimation<Color>(
                                 theme.colorScheme.primary,

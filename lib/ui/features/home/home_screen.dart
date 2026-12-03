@@ -196,8 +196,6 @@ class _HomeScreenState extends State<HomeScreen> {
                               value: dailyGoalProgress,
                               minHeight: 7,
                               semanticsLabel: 'Daily coin goal progress',
-                              semanticsValue:
-                                  '${snapshot.todayEarnedCoins} of ${AppConstants.dailyGoalCoins} coins',
                               backgroundColor:
                                   Colors.black.withValues(alpha: 0.35),
                               valueColor: const AlwaysStoppedAnimation<Color>(
